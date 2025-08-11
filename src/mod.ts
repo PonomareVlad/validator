@@ -4,19 +4,19 @@ export type Payload = Record<string, string | number | undefined>;
 
 const payloadKeys = ["id", "hash", "auth_date", "username", "last_name", "photo_url", "first_name"];
 
-export function checkSignature(token: string, { hash, ...data }: Payload) {
-  const secretKey = sha256(token);
+export async function checkSignature(token: string, { hash, ...data }: Payload): Promise<boolean> {
+  const secretKey = await sha256(token);
   if (!hash) return false;
-  return compareHmac(secretKey, `${hash}`, data);
+  return await compareHmac(secretKey, `${hash}`, data);
 }
 
-export function validateWebAppData(token: string, initData: URLSearchParams) {
-  const secretKey = hmacSha256("WebAppData", token);
+export async function validateWebAppData(token: string, initData: URLSearchParams): Promise<boolean> {
+  const secretKey = await hmacSha256("WebAppData", token);
   const { hash, ...data } = Object.fromEntries(initData.entries());
-  return compareHmac(secretKey, hash, data);
+  return await compareHmac(secretKey, hash, data);
 }
 
-function compareHmac(secretKey: string | Uint8Array, hash: string, data: Payload) {
+async function compareHmac(secretKey: string | Uint8Array, hash: string, data: Payload): Promise<boolean> {
   const dataCheckString = Object.keys(data)
     // only the keys we care about and not undefined
     .filter((k) => payloadKeys.includes(k) && typeof data[k] !== "undefined")
@@ -24,5 +24,5 @@ function compareHmac(secretKey: string | Uint8Array, hash: string, data: Payload
     .map((k) => `${k}=${data[k]}`)
     .join("\n");
 
-  return hash === hmacSha256Hex(secretKey, dataCheckString);
+  return hash === await hmacSha256Hex(secretKey, dataCheckString);
 }
